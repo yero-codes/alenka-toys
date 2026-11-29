@@ -8,6 +8,7 @@ import MainHUD from './hud/MainHUD';
 import bgMusic from '../assets/bg-music.mp3';
 import AudioManager from './AudioManager';
 import toolsImg from '../assets/tools.png';
+import clickSnd from '../assets/click.mp3';
 
 const MAX_LIVES = 5;
 const REGEN_TIME_MS = 5 * 60 * 1000; // 5 минут
@@ -26,11 +27,16 @@ export default class MainMenu extends Phaser.Scene {
     this.load.image('icon-heart', iconHeartImg);
     this.load.audio('menu-music', bgMusic);
     this.load.image('btn-tools', toolsImg);
+    this.load.audio('click', clickSnd);
   }
 
   create() {
     // 1. Фон комнаты (на весь экран 430x932)
     this.add.image(215, 466, 'bg-room').setDisplaySize(430, 932);
+    
+    this.audioManager = new AudioManager(this);
+    // Запускаем музыку меню (она будет крутиться, пока игрок в меню)
+    this.audioManager.playBackgroundMusic('menu-music');
 
     // 2. Заголовок
     this.add.image(215, 150, 'title').setScale(0.9);
@@ -39,10 +45,17 @@ export default class MainMenu extends Phaser.Scene {
     const alenka = this.add.image(280, 650, 'alenka').setScale(1.1);
     alenka.texture.setFilter(Phaser.Textures.FilterMode.NEAREST);
 
-    // 4. Кнопка "Играть"
+        // 4. Кнопка "Играть"
     const playBtn = this.add.image(130, 650, 'play-btn').setDisplaySize(150, 240);
     playBtn.setInteractive({ useHandCursor: true });
-    playBtn.on('pointerdown', () => this.scene.start('GameScene'));
+    
+    // 👇 Меняем обработчик: добавляем звук и остановку музыки
+    playBtn.on('pointerdown', () => {
+      this.audioManager.playSound('click');         // Звук клика
+      this.audioManager.stopBackgroundMusic();      // Останавливаем музыку меню
+      this.scene.start('GameScene');                // Переходим в игру
+    });
+
     playBtn.texture.setFilter(Phaser.Textures.FilterMode.NEAREST);
 
     // Кнопка настройки
@@ -51,7 +64,8 @@ export default class MainMenu extends Phaser.Scene {
       .setInteractive({ useHandCursor: true });
 
     toolsBtn.on('pointerdown', () => {
-      if (this.audioManager) this.audioManager.stopBackgroundMusic(); // Останавливаем музыку
+      this.audioManager.playSound('click'); // Звук клика
+      if (this.audioManager) this.audioManager.stopBackgroundMusic();
       this.scene.start('SettingsScene');
     });
      
@@ -66,14 +80,12 @@ export default class MainMenu extends Phaser.Scene {
     // (Опционально) Сделаем иконку кликабельной, чтобы она вела в настройки
     avatarText.setInteractive({ useHandCursor: true });
     avatarText.on('pointerdown', () => {
+      this.audioManager.playSound('click');
       if (this.audioManager) this.audioManager.stopBackgroundMusic();
       this.scene.start('SettingsScene');
     });
     
-    this.audioManager = new AudioManager(this);
-    // Запускаем музыку меню (она будет крутиться, пока игрок в меню)
-    this.audioManager.playBackgroundMusic('menu-music');
-
+    
     // При переходе в игру — останавливаем музыку меню
     playBtn.on('pointerdown', () => {
       this.audioManager.stopBackgroundMusic();
