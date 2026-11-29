@@ -9,6 +9,7 @@ import bgMusic from '../assets/bg-music.mp3';
 import AudioManager from './AudioManager';
 import toolsImg from '../assets/tools.png';
 import clickSnd from '../assets/click.mp3';
+import coinImg from '../assets/coin.png'; 
 
 const MAX_LIVES = 5;
 const REGEN_TIME_MS = 5 * 60 * 1000; // 5 минут
@@ -28,6 +29,7 @@ export default class MainMenu extends Phaser.Scene {
     this.load.audio('menu-music', bgMusic);
     this.load.image('btn-tools', toolsImg);
     this.load.audio('click', clickSnd);
+    this.load.image('icon-coin', coinImg);
   }
 
   create() {
@@ -105,6 +107,10 @@ export default class MainMenu extends Phaser.Scene {
     }
     // Отображение жизней на старте
     this.mainHud.updateLives(savedLives);
+
+    // ДОБАВЛЯЕМ ЗАГРУЗКУ МОНЕТ ПРИ СТАРТЕ
+    let savedCoins = parseInt(localStorage.getItem('coins')) || 0;
+    this.mainHud.updateCoins(savedCoins);
 
     // Запускаем проверку на восстановление жизней каждую секунду
     this.checkLivesRegen();

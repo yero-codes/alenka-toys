@@ -192,7 +192,13 @@ export default class Board {
     if (matches.size > 0) {
       if (this.hud) {
         this.hud.updateScore(this.hud.score + matches.size * 10);
-
+        
+        let currentCoins = parseInt(localStorage.getItem('coins')) || 0;
+        const earnedCoins = matches.size * 10;
+        currentCoins += earnedCoins;
+        localStorage.setItem('coins', currentCoins);
+        this.hud.updateCoins(currentCoins);
+        
         // Сообщаем HUD о каждой собранной фишке
         matches.forEach(tile => {
           if (!tile.getData('bonusType')) {

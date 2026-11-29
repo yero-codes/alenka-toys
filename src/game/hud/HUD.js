@@ -136,6 +136,12 @@ export default class HUD {
     }
   }
 
+    updateCoins(coins) {
+    if (this.coinsText) {
+      this.coinsText.setText(coins.toString());
+    }
+  }
+
   updateLevel(level) {
     if (this.levelValue) {
       this.levelValue.setText(level.toString());
