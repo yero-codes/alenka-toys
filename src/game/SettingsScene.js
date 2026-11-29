@@ -110,7 +110,16 @@ export default class SettingsScene extends Phaser.Scene {
       fontSize: '20px', color: '#003366', underline: true 
     }).setOrigin(0.5).setInteractive({ useHandCursor: true })
       .on('pointerdown', () => this.showLegalModal('Условия использования', 'Здесь будет текст условий использования.'));
+          // Кнопка Войти через ВК
+    const vkBtn = this.add.text(215, 760, 'Войти через ВК', {
+      fontSize: '20px', color: '#ffffff', backgroundColor: '#4C75A3', padding: { x: 20, y: 10 }
+    }).setOrigin(0.5).setInteractive({ useHandCursor: true });
+
+    vkBtn.on('pointerdown', () => {
+      this.showToast('Вход через ВК появится позже');
+    });
   }
+
   // Вспомогательные функции для отображения состояния кнопок
   getMusicLabel() {
     const isMuted = localStorage.getItem('musicMuted') === 'true';
@@ -163,5 +172,5 @@ export default class SettingsScene extends Phaser.Scene {
       modalBg.destroy();
       this.children.list.filter(child => child.depth >= 1001).forEach(child => child.destroy());
     });
-  }
+    }
   }
