@@ -101,20 +101,16 @@ export default class SettingsScene extends Phaser.Scene {
     });
 
     // --- Юридические ссылки ---
-    this.add.text(215, 700, 'Политика конфиденциальности', { 
-      fontSize: '16px', 
-      color: '#003366', 
-      underline: true 
+        this.add.text(215, 800, 'Политика конфиденциальности', { 
+      fontSize: '20px', color: '#003366', underline: true 
     }).setOrigin(0.5).setInteractive({ useHandCursor: true })
-      .on('pointerdown', () => this.showToast('Политика откроется позже'));
+      .on('pointerdown', () => this.showLegalModal('Политика конфиденциальности', 'Здесь будет текст политики конфиденциальности.'));
       
-    this.add.text(215, 740, 'Условия использования', { 
-      fontSize: '16px', 
-      color: '#003366', 
-      underline: true 
+    this.add.text(215, 840, 'Условия использования', { 
+      fontSize: '20px', color: '#003366', underline: true 
     }).setOrigin(0.5).setInteractive({ useHandCursor: true })
-      .on('pointerdown', () => this.showToast('Условия откроются позже'));
-   }
+      .on('pointerdown', () => this.showLegalModal('Условия использования', 'Здесь будет текст условий использования.'));
+  }
   // Вспомогательные функции для отображения состояния кнопок
   getMusicLabel() {
     const isMuted = localStorage.getItem('musicMuted') === 'true';
@@ -138,6 +134,34 @@ export default class SettingsScene extends Phaser.Scene {
       y: 550,
       duration: 2000,
       onComplete: () => toast.destroy()
+    });
+  }
+    showLegalModal(title, text) {
+    // Затемнение фона
+    const overlay = this.add.rectangle(215, 466, 430, 932, 0x000000, 0.8).setDepth(1000);
+    
+    // Окно
+    const modalBg = this.add.rectangle(215, 466, 350, 500, 0xffffff).setDepth(1001).setStrokeStyle(2, 0x003366);
+    
+    // Заголовок
+    this.add.text(215, 250, title, { 
+      fontSize: '24px', color: '#003366', fontStyle: 'bold', wordWrap: { width: 300 } 
+    }).setOrigin(0.5).setDepth(1002);
+    
+    // Текст
+    this.add.text(215, 450, text, { 
+      fontSize: '16px', color: '#333', wordWrap: { width: 300 }, align: 'center' 
+    }).setOrigin(0.5).setDepth(1002);
+
+    // Кнопка закрытия
+    const closeBtn = this.add.text(215, 650, 'Закрыть', {
+      fontSize: '24px', color: '#ffffff', backgroundColor: '#009379', padding: { x: 20, y: 10 }
+    }).setOrigin(0.5).setDepth(1002).setInteractive({ useHandCursor: true });
+
+    closeBtn.on('pointerdown', () => {
+      overlay.destroy();
+      modalBg.destroy();
+      this.children.list.filter(child => child.depth >= 1001).forEach(child => child.destroy());
     });
   }
   }

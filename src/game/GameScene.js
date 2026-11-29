@@ -144,7 +144,7 @@ export default class GameScene extends Phaser.Scene {
       this.dragTile = null;
     });
 
-    // 👇 ДОБАВЛЯЕМ ЭТОТ БЛОК:
+    // ДОБАВЛЯЕМ ЭТОТ БЛОК:
     // При закрытии сцены (переход в меню, рестарт) — останавливаем и уничтожаем музыку
     this.events.once('shutdown', () => {
       this.audioManager.destroy();
