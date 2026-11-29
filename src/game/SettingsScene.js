@@ -2,6 +2,7 @@ import Phaser from 'phaser';
 import bgRoomImg from '../assets/bg-room.png'; // Используем фон из меню
 import btnBackImg from '../assets/btn-back.png';
 import AudioManager from './AudioManager';
+import clickSnd from '../assets/click.mp3';
 
 export default class SettingsScene extends Phaser.Scene {
   constructor() {
@@ -12,9 +13,13 @@ export default class SettingsScene extends Phaser.Scene {
     // Загружаем то, что нужно только для этой сцены
     this.load.image('bg-room', bgRoomImg);
     this.load.image('btn-back', btnBackImg);
+    this.load.audio('click', clickSnd);
   }
 
   create() {
+    // Создание аудиоплеера
+    this.audioManager = new AudioManager(this);
+
     // Фон
     this.add.image(215, 466, 'bg-room').setDisplaySize(430, 932);
 
@@ -34,6 +39,7 @@ export default class SettingsScene extends Phaser.Scene {
       .setInteractive({ useHandCursor: true });
     
     backBtn.on('pointerdown', () => {
+      this.audioManager.playSound('click');
       this.scene.start('MainMenu');
     });
 
@@ -48,6 +54,7 @@ export default class SettingsScene extends Phaser.Scene {
     }).setOrigin(0.5).setInteractive({ useHandCursor: true });
 
     this.musicToggle.on('pointerdown', () => {
+      this.audioManager.playSound('click');
       let isMuted = localStorage.getItem('musicMuted') === 'true';
       localStorage.setItem('musicMuted', !isMuted);
       this.musicToggle.setText(this.getMusicLabel());
@@ -76,6 +83,7 @@ export default class SettingsScene extends Phaser.Scene {
     }).setOrigin(0.5).setInteractive({ useHandCursor: true });
 
     this.sfxToggle.on('pointerdown', () => {
+      this.audioManager.playSound('click');
       let isMuted = localStorage.getItem('sfxMuted') === 'true';
       localStorage.setItem('sfxMuted', !isMuted);
       this.sfxToggle.setText(this.getSfxLabel());
@@ -95,6 +103,7 @@ export default class SettingsScene extends Phaser.Scene {
         .setInteractive({ useHandCursor: true });
       
       iconBtn.on('pointerdown', () => {
+        this.audioManager.playSound('click');
         localStorage.setItem('playerAvatar', icon); // Сохраняем выбранную иконку
         this.showToast('Иконка сохранена!');
       });
@@ -104,18 +113,24 @@ export default class SettingsScene extends Phaser.Scene {
         this.add.text(215, 800, 'Политика конфиденциальности', { 
       fontSize: '20px', color: '#003366', underline: true 
     }).setOrigin(0.5).setInteractive({ useHandCursor: true })
-      .on('pointerdown', () => this.showLegalModal('Политика конфиденциальности', 'Здесь будет текст политики конфиденциальности.'));
-      
+      .on('pointerdown', () => {
+        this.audioManager.playSound('click');
+        this.showLegalModal('Политика конфиденциальности', 'Здесь будет текст политики конфиденциальности.');
+      });
     this.add.text(215, 840, 'Условия использования', { 
       fontSize: '20px', color: '#003366', underline: true 
     }).setOrigin(0.5).setInteractive({ useHandCursor: true })
-      .on('pointerdown', () => this.showLegalModal('Условия использования', 'Здесь будет текст условий использования.'));
+      .on('pointerdown', () => {
+        this.audioManager.playSound('click');
+        this.showLegalModal('Условия использования', 'Здесь будет текст условий использования.');
+      });
           // Кнопка Войти через ВК
     const vkBtn = this.add.text(215, 760, 'Войти через ВК', {
       fontSize: '20px', color: '#ffffff', backgroundColor: '#4C75A3', padding: { x: 20, y: 10 }
     }).setOrigin(0.5).setInteractive({ useHandCursor: true });
 
     vkBtn.on('pointerdown', () => {
+      this.audioManager.playSound('click');
       this.showToast('Вход через ВК появится позже');
     });
   }
@@ -168,6 +183,7 @@ export default class SettingsScene extends Phaser.Scene {
     }).setOrigin(0.5).setDepth(1002).setInteractive({ useHandCursor: true });
 
     closeBtn.on('pointerdown', () => {
+      this.audioManager.playSound('click');
       overlay.destroy();
       modalBg.destroy();
       this.children.list.filter(child => child.depth >= 1001).forEach(child => child.destroy());
