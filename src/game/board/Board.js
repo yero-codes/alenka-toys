@@ -379,7 +379,31 @@ export default class Board {
     if (type1 === 'palette' && type2 === 'palette') {
       // Палитра + Палитра = Уничтожаем ВСЁ поле
       this.clearAllBoard();
-    } else if (
+    } 
+
+     else if (
+      (type1 === 'palette' && type2 === 'scissors') || 
+      (type1 === 'scissors' && type2 === 'palette')
+    ) {
+      // Палитра + Ножницы = Очищаем 3 строки (или крест)
+      // Для простоты сделаем крест на месте палитры
+      const targetX = type1 === 'palette' ? tile1.gridX : tile2.gridX;
+      const targetY = type1 === 'palette' ? tile1.gridY : tile2.gridY;
+      this.clearCross(targetX, targetY); // Очищает строку и столбец
+    }
+
+    else if (
+      (type1 === 'palette' && type2 === 'umbrella') || 
+      (type1 === 'umbrella' && type2 === 'palette')
+    ) {
+      // Палитра + Зонтик = Очищаем 3 столбца (или крест)
+      // Для простоты сделаем крест
+      const targetX = type1 === 'palette' ? tile1.gridX : tile2.gridX;
+      const targetY = type1 === 'palette' ? tile1.gridY : tile2.gridY;
+      this.clearCross(targetX, targetY); 
+    }
+    
+    else if (
       (type1 === 'scissors' && type2 === 'umbrella') ||
       (type1 === 'umbrella' && type2 === 'scissors')
     ) {
