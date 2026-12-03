@@ -41,6 +41,16 @@ export default class Board {
   }
 
   swapTiles(tile1, tile2) {
+    // Проверяем, не являются ли обе фишки бонусами
+    const isBonus1 = tile1.getData('bonusType');
+    const isBonus2 = tile2.getData('bonusType');
+
+    if (isBonus1 && isBonus2) {
+      // Если оба бонусы — активируем комбинацию и НЕ меняем их местами
+      this.activateBonusCombo(tile1, tile2);
+      return;
+    }
+
     const tempX = tile1.gridX;
     const tempY = tile1.gridY;
     tile1.gridX = tile2.gridX;
@@ -338,7 +348,55 @@ export default class Board {
 
     this.tiles[gridY][gridX] = bonusImg;
 
-    bonusImg.on('pointerdown', () => this.activateBonus(bonusImg));
+    bonusImg.on('pointerdown', (pointer) => {
+      this.scene.startX = pointer.x;
+      this.scene.startY = pointer.y;
+      this.scene.dragTile = bonusImg;
+    });
+  }
+
+    activateBonusCombo(tile1, tile2) {
+    const type1 = tile1.getData('bonusType');
+    const type2 = tile2.getData('bonusType');
+
+    // Удаляем обе фишки
+    tile1.destroy();
+    tile2.destroy();
+    this.tiles[tile1.gridY][tile1.gridX] = null;
+    this.tiles[tile2.gridY][tile2.gridX] = null;
+
+    // Воспроизводим звук
+    if (this.scene.audioManager) {
+      this.scene.audioManager.playSound('explosion');
+    }
+
+    // Определяем комбинацию
+    if (type1 === 'palette' && type2 === 'palette') {
+      // Палитра + Палитра = Уничтожаем ВСЁ поле
+      this.clearAllBoard();
+    } else if (
+      (type1 === 'scissors' && type2 === 'umbrella') ||
+      (type1 === 'umbrella' && type2 === 'scissors')
+    ) {
+      // Ножницы + Зонтик = Крест по диагонали и вертикали (на самом деле просто крест)
+      this.clearCross(tile1.gridX, tile1.gridY);
+    } else if (
+      (type1 === 'scissors' && type2 === 'scissors') ||
+      (type1 === 'umbrella' && type2 === 'umbrella')
+    ) {
+
+
+      // Ножницы + Ножницы ИЛИ Зонтик + Зонтик = Создаем Палитру
+      // Создаем палитру на месте первой фишки
+      this.createBonusAt(tile1.gridX, tile1.gridY, 'palette');
+    }
+
+    // Запускаем каскад (падение фишек и проверку на новые совпадения)
+    this.scene.time.delayedCall(300, () => {
+      this.dropTiles();
+      this.refillBoard();
+      this.scene.time.delayedCall(300, () => this.checkMatches());
+    });
   }
 
   activateBonus(bonusTile) {
@@ -394,7 +452,7 @@ export default class Board {
       }
     }
 
-    // 👇 ОТПРАВЛЯЕМ ВСЕ УНИЧТОЖЕННЫЕ ФИШКИ В HUD
+    // ОТПРАВЛЯЕМ ВСЕ УНИЧТОЖЕННЫЕ ФИШКИ В HUD
     if (this.hud && destroyedTiles.length > 0) {
       this.hud.updateScore(this.hud.score + destroyedTiles.length * 10);
       destroyedTiles.forEach(tile => {
@@ -512,6 +570,68 @@ export default class Board {
     // Если собрались — вызываем каскад (checkMatches)
     this.scene.time.delayedCall(300, () => {
       this.checkMatches();
+    });
+  }
+
+    // Очищает всё поле
+  clearAllBoard() {
+    for (let row = 0; row < this.boardSize; row++) {
+      for (let col = 0; col < this.boardSize; col++) {
+        const tile = this.tiles[row][col];
+        if (tile) {
+          tile.destroy();
+          this.tiles[row][col] = null;
+        }
+      }
+    }
+  }
+
+  // Очищает крест (строку и столбец) начиная от указанных координат
+  clearCross(startX, startY) {
+    // Очищаем строку
+    for (let col = 0; col < this.boardSize; col++) {
+      const tile = this.tiles[startY][col];
+      if (tile) {
+        tile.destroy();
+        this.tiles[startY][col] = null;
+      }
+    }
+    // Очищаем столбец
+    for (let row = 0; row < this.boardSize; row++) {
+      const tile = this.tiles[row][startX];
+      if (tile) {
+        tile.destroy();
+        this.tiles[row][startX] = null;
+      }
+    }
+    // (Опционально) Очищаем диагонали, если нужно именно "крест по диагонали"
+    
+  }
+
+  // Создает бонус в указанной ячейке (для комбинации ножницы+ножницы)
+  createBonusAt(gridX, gridY, bonusType) {
+    // Убедимся, что ячейка пуста
+    if (this.tiles[gridY][gridX]) {
+      this.tiles[gridY][gridX].destroy();
+      this.tiles[gridY][gridX] = null;
+    }
+    const x = this.x + gridX * this.tileSize + this.tileSize / 2;
+    const y = this.y + gridY * this.tileSize + this.tileSize / 2;
+    
+    const bonusImg = this.scene.add.image(x, y, `bonus-${bonusType}`)
+      .setDisplaySize(this.tileSize - 10, this.tileSize - 10);
+
+    bonusImg.setInteractive({ useHandCursor: true });
+    bonusImg.gridX = gridX;
+    bonusImg.gridY = gridY;
+    bonusImg.setData('bonusType', bonusType);
+
+    this.tiles[gridY][gridX] = bonusImg;
+    //  ОБРАБОТЧИК ДЛЯ СВАЙПА
+    bonusImg.on('pointerdown', (pointer) => {
+      this.scene.startX = pointer.x;
+      this.scene.startY = pointer.y;
+      this.scene.dragTile = bonusImg;
     });
   }
 }

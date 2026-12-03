@@ -106,7 +106,7 @@ export default class GameScene extends Phaser.Scene {
     this.board.setHUD(this.hud);
     this.board.create();
 
-    // Обработчик свайпа (ВОССТАНОВЛЕН И ИСПРАВЛЕН)
+    // Обработчик свайпа 
     this.input.on('pointerup', (pointer) => {
       if (!this.dragTile) return;
 
@@ -131,6 +131,15 @@ export default class GameScene extends Phaser.Scene {
 
           // Если там есть фишка — меняем их местами
           if (targetTile) {
+            //  ПРОВЕРКА: Если обе фишки — бонусы, вызываем комбинацию
+            const isBonus1 = this.dragTile.getData('bonusType');
+            const isBonus2 = targetTile.getData('bonusType');
+
+            if (isBonus1 && isBonus2) {
+              this.board.activateBonusCombo(this.dragTile, targetTile);
+              this.time.delayedCall(500, () => this.checkGameState());
+            } else {
+
             this.board.swapTiles(this.dragTile, targetTile);
             this.audioManager.playSound('swipe');
 
@@ -139,12 +148,20 @@ export default class GameScene extends Phaser.Scene {
           }
         }
       }
-
+      
+      } else {
+        //  ЕСЛИ СВАЙПА НЕ БЫЛО (просто клик), проверяем, не бонус ли это
+        if (this.dragTile && this.dragTile.getData('bonusType')) {
+          this.board.activateBonus(this.dragTile);
+        }
+      }
+    
+      
       // Сбрасываем активную фишку
       this.dragTile = null;
     });
 
-    // ДОБАВЛЯЕМ ЭТОТ БЛОК:
+    
     // При закрытии сцены (переход в меню, рестарт) — останавливаем и уничтожаем музыку
     this.events.once('shutdown', () => {
       this.audioManager.destroy();
