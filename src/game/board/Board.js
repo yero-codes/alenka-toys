@@ -329,7 +329,8 @@ export default class Board {
 
     return availableTypes[Math.floor(Math.random() * availableTypes.length)];
   }
-
+   
+  // СОЗДАНИЕ БОНУСОВ
   createBonus(tile, type) {
     const x = tile.x;
     const y = tile.y;
@@ -355,6 +356,7 @@ export default class Board {
     });
   }
 
+    // АКТИВАЦИЯ КОМБО БОНУС
     activateBonusCombo(tile1, tile2) {
     const type1 = tile1.getData('bonusType');
     const type2 = tile2.getData('bonusType');
@@ -364,6 +366,9 @@ export default class Board {
     tile2.destroy();
     this.tiles[tile1.gridY][tile1.gridX] = null;
     this.tiles[tile2.gridY][tile2.gridX] = null;
+        if (this.hud) {
+      this.hud.updateMoves(this.hud.moves - 1);
+    }
 
     // Воспроизводим звук
     if (this.scene.audioManager) {
@@ -399,10 +404,14 @@ export default class Board {
     });
   }
 
+  // АКТИВАЦИЯ БОНУСА
   activateBonus(bonusTile) {
     const type = bonusTile.getData('bonusType');
     const gridX = bonusTile.gridX;
     const gridY = bonusTile.gridY;
+        if (this.hud) {
+      this.hud.updateMoves(this.hud.moves - 1);
+    }
 
     // ЗВУКИ ДЛЯ БОНУСОВ
     if (type === 'scissors') {

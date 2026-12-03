@@ -106,7 +106,7 @@ export default class GameScene extends Phaser.Scene {
     this.board.setHUD(this.hud);
     this.board.create();
 
-    // Обработчик свайпа 
+        // Обработчик свайпа 
     this.input.on('pointerup', (pointer) => {
       if (!this.dragTile) return;
 
@@ -131,7 +131,7 @@ export default class GameScene extends Phaser.Scene {
 
           // Если там есть фишка — меняем их местами
           if (targetTile) {
-            //  ПРОВЕРКА: Если обе фишки — бонусы, вызываем комбинацию
+            // ПРОВЕРКА: Если обе фишки — бонусы, вызываем комбинацию
             const isBonus1 = this.dragTile.getData('bonusType');
             const isBonus2 = targetTile.getData('bonusType');
 
@@ -139,28 +139,25 @@ export default class GameScene extends Phaser.Scene {
               this.board.activateBonusCombo(this.dragTile, targetTile);
               this.time.delayedCall(500, () => this.checkGameState());
             } else {
-
-            this.board.swapTiles(this.dragTile, targetTile);
-            this.audioManager.playSound('swipe');
-
-            // Проверяем конец игры чуть позже, после анимации
-            this.time.delayedCall(500, () => this.checkGameState());
+              this.board.swapTiles(this.dragTile, targetTile);
+              this.audioManager.playSound('swipe');
+              this.time.delayedCall(500, () => this.checkGameState());
+            }
           }
         }
-      }
-      
       } else {
-        //  ЕСЛИ СВАЙПА НЕ БЫЛО (просто клик), проверяем, не бонус ли это
+        // ЭТОТ БЛОК ТЕПЕРЬ НА УРОВНЕ "ЕСЛИ СВАЙПА НЕ БЫЛО"
+        // ЕСЛИ СВАЙПА НЕ БЫЛО (просто клик), проверяем, не бонус ли это
         if (this.dragTile && this.dragTile.getData('bonusType')) {
           this.board.activateBonus(this.dragTile);
+          // ДОБАВЛЯЕМ ПРОВЕРКУ ХОДОВ
+          this.time.delayedCall(500, () => this.checkGameState());
         }
       }
-    
-      
+
       // Сбрасываем активную фишку
       this.dragTile = null;
     });
-
     
     // При закрытии сцены (переход в меню, рестарт) — останавливаем и уничтожаем музыку
     this.events.once('shutdown', () => {
