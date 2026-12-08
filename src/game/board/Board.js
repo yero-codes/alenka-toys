@@ -378,6 +378,34 @@ export default class Board {
     // Определяем комбинацию
     if (type1 === 'palette' && type2 === 'palette') {
       // Палитра + Палитра = Уничтожаем ВСЁ поле
+
+      // ДОБАВЛЯЕМ ВСПЫШКУ
+      const flash = this.scene.add.rectangle(
+        this.x + this.boardSize * this.tileSize / 2,
+        this.y + this.boardSize * this.tileSize / 2,
+        this.boardSize * this.tileSize + 50, // Чуть больше поля
+        this.boardSize * this.tileSize + 50,
+        0xFFFFFF, // Белый цвет
+        1.0 // Полная непрозрачность
+      ).setDepth(100);
+
+      // Анимация: сначала вспышка появляется, потом плавно исчезает
+      this.scene.tweens.add({
+        targets: flash,
+        alpha: 0,       // Уходим в прозрачность
+        scaleX: 1.2,    // Немного увеличиваем
+        scaleY: 1.2,
+        duration: 600,  // Чуть дольше (0.6 сек)
+        ease: 'Power2',
+        onComplete: () => flash.destroy()
+      });
+
+      // Добавляем звук (если у вас есть explosion.mp3, используйте его)
+      if (this.scene.audioManager) {
+        this.scene.audioManager.playSound('palette', 1.0); // Или 'explosion'
+      }
+      // КОНЕЦ ВСПЫШКИ
+
       this.clearAllBoard();
     } 
 
