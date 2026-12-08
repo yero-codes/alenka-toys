@@ -446,6 +446,44 @@ export default class Board {
       this.scene.audioManager.playSound('palette'); // или 'explosion'
     }
 
+    // ДОБАВЛЯЕМ ВИЗУАЛЬНЫЙ ЭФФЕКТ (ЛУЧИ)
+    if (type === 'scissors') {
+      // Горизонтальная линия
+      const line = this.scene.add.rectangle(
+        this.x + this.boardSize * this.tileSize / 2, // центр по X
+        this.y + gridY * this.tileSize + this.tileSize / 2, // Y строки
+        this.boardSize * this.tileSize, // ширина
+        10, // толщина
+        0xFFFF00, // желтый
+        0.8
+      ).setDepth(100);
+      
+      this.scene.tweens.add({
+        targets: line,
+        alpha: 0,
+        duration: 300,
+        onComplete: () => line.destroy()
+      });
+    } else if (type === 'umbrella') {
+      // Вертикальная линия
+      const line = this.scene.add.rectangle(
+        this.x + gridX * this.tileSize + this.tileSize / 2, // X столбца
+        this.y + this.boardSize * this.tileSize / 2, // центр по Y
+        10, // толщина
+        this.boardSize * this.tileSize, // высота
+        0x00FFF, // голубой
+        0.8
+      ).setDepth(100);
+      
+      this.scene.tweens.add({
+        targets: line,
+        alpha: 0,
+        duration: 300,
+        onComplete: () => line.destroy()
+      });
+    }
+    //  КОНЕЦ ВИЗУАЛЬНОГО ЭФФЕКТА
+
     bonusTile.destroy();
     this.tiles[gridY][gridX] = null;
 
