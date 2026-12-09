@@ -659,10 +659,19 @@ export default class Board {
     }
     return false;
   }
-
-  // Перемешиваем доску
-  shuffleBoard() {
+    
+    // ПЕРЕМЕШИВАНИЕ ПОЛЯ
+    shuffleBoard() {
     console.log("Перемешиваем поле!");
+
+    // ДОБАВЛЯЕМ ПАУЗУ ПЕРЕД ПЕРЕМЕШИВАНИЕМ
+    // Сначала показываем сообщение (опционально)
+    this.scene.add.text(215, 466, 'НЕТ ХОДОВ! ПЕРЕМЕШИВАЕМ...', {
+      fontSize: '24px', color: '#ffffff', backgroundColor: '#000000', padding: { x: 10, y: 5 }
+    }).setOrigin(0.5).setDepth(200);
+
+    this.scene.time.delayedCall(500, () => { // Ждем 0.5 сек
+      
 
     // 1. Собираем все текущие типы фишек в массив
     let allTypes = [];
@@ -680,23 +689,45 @@ export default class Board {
       [allTypes[i], allTypes[j]] = [allTypes[j], allTypes[i]];
     }
 
-    // 3. Присваиваем фишкам новые типы
+    // 3. Присваиваем фишкам новые типы и ДОБАВЛЯЕМ АНИМАЦИЮ
     let index = 0;
     for (let row = 0; row < this.boardSize; row++) {
       for (let col = 0; col < this.boardSize; col++) {
         const tile = this.tiles[row][col];
         if (tile) {
           tile.setTexture(allTypes[index]);
+          
+          // АНИМАЦИЯ: легкое покачивание и вспышка
+          this.scene.tweens.add({
+            targets: tile,
+            scaleX: 0.5,
+            scaleY: 0.5,
+            duration: 300,
+            yoyo: true, // Возвращаем обратно
+            ease: 'Sine.easeInOut'
+          });
+          
+          // Вспышка (белый круг, который быстро исчезает)
+          const flash = this.scene.add.circle(tile.x, tile.y, this.tileSize / 2, 0xFFFFFF, 0.5)
+            .setDepth(5);
+          this.scene.tweens.add({
+            targets: flash,
+            alpha: 0,
+            scale: 2.0,
+            duration: 500,
+            onComplete: () => flash.destroy()
+          });
+
           index++;
         }
       }
     }
 
     // 4. После перемешивания нужно проверить, не собрались ли случайные тройки
-    // Если собрались — вызываем каскад (checkMatches)
     this.scene.time.delayedCall(300, () => {
       this.checkMatches();
     });
+  });
   }
 
     // Очищает всё поле
