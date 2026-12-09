@@ -340,7 +340,8 @@ export default class Board {
     tile.destroy();
 
     const bonusImg = this.scene.add.image(x, y, `bonus-${type}`)
-      .setDisplaySize(this.tileSize - 10, this.tileSize - 10);
+      .setDisplaySize(this.tileSize - 10, this.tileSize - 10)
+      .setDepth(10); //ДОБАВЛЯЕМ ГЛУБИНУ (чтобы был поверх)
 
     bonusImg.setInteractive({ useHandCursor: true });
     bonusImg.gridX = gridX;
