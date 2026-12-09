@@ -379,6 +379,32 @@ export default class Board {
     // Определяем комбинацию
     if (type1 === 'palette' && type2 === 'palette') {
       // Палитра + Палитра = Уничтожаем ВСЁ поле
+      
+      //  СОБИРАЕМ ВСЕ ФИШКИ ПЕРЕД ОЧИСТКОЙ
+      let allTiles = [];
+      for (let r = 0; r < this.boardSize; r++) {
+        for (let c = 0; c < this.boardSize; c++) {
+          const tile = this.tiles[r][c];
+          if (tile && !tile.getData('bonusType')) {
+            allTiles.push(tile);
+          }
+        }
+      }
+
+      // Отправляем их в HUD (как при обычном сборе)
+      if (this.hud && allTiles.length > 0) {
+        this.hud.updateScore(this.hud.score + allTiles.length * 10);
+        
+        let currentCoins = parseInt(localStorage.getItem('coins')) || 0;
+        currentCoins += allTiles.length * 10;
+        localStorage.setItem('coins', currentCoins);
+        this.hud.updateCoins(currentCoins);
+
+        allTiles.forEach(tile => {
+          this.hud.collectTile(tile.texture.key);
+        });
+      }
+      // КОНЕЦ СБОРА
 
       // ДОБАВЛЯЕМ ВСПЫШКУ
       const flash = this.scene.add.rectangle(
