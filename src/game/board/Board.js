@@ -14,6 +14,7 @@ export default class Board {
 
   setHUD(hud) {
     this.hud = hud;
+    this.obstacles = []; // Массив для хранения препятствий { row, col, type, sprite }
   }
 
   create() {
@@ -123,7 +124,10 @@ export default class Board {
         const prevTile = this.tiles[row][col - 1];
         const currTile = this.tiles[row][col];
 
-        if (prevTile && currTile && prevTile.texture.key === currTile.texture.key) {
+        const prevIsObs = prevTile && prevTile.getData('isObstacle');
+        const currIsObs = currTile && currTile.getData('isObstacle');
+
+        if (prevTile && currTile && !prevIsObs && !currIsObs && prevTile.texture.key === currTile.texture.key) {
           count++;
         } else {
           if (count >= 3) {
@@ -136,7 +140,8 @@ export default class Board {
               this.createBonus(bonusTile, 'palette');
             }
             for (let i = startCol; i < col; i++) {
-              matches.add(this.tiles[row][i]);
+              const t = this.tiles[row][i];
+              if (t && !t.getData('isObstacle')) matches.add(t);
             }
           }
           count = 1;
@@ -152,7 +157,8 @@ export default class Board {
           this.createBonus(bonusTile, 'palette');
         }
         for (let i = startCol; i < this.boardSize; i++) {
-          matches.add(this.tiles[row][i]);
+          const t = this.tiles[row][i];
+          if (t && !t.getData('isObstacle')) matches.add(t);
         }
       }
     }
@@ -164,7 +170,10 @@ export default class Board {
         const prevTile = this.tiles[row - 1][col];
         const currTile = this.tiles[row][col];
 
-        if (prevTile && currTile && prevTile.texture.key === currTile.texture.key) {
+        const prevIsObs = prevTile && prevTile.getData('isObstacle');
+        const currIsObs = currTile && currTile.getData('isObstacle');
+
+        if (prevTile && currTile && !prevIsObs && !currIsObs && prevTile.texture.key === currTile.texture.key) {
           count++;
         } else {
           if (count >= 3) {
@@ -177,7 +186,8 @@ export default class Board {
               this.createBonus(bonusTile, 'palette');
             }
             for (let i = startRow; i < row; i++) {
-              matches.add(this.tiles[i][col]);
+              const t = this.tiles[i][col];
+              if (t && !t.getData('isObstacle')) matches.add(t);
             }
           }
           count = 1;
@@ -193,7 +203,8 @@ export default class Board {
           this.createBonus(bonusTile, 'palette');
         }
         for (let i = startRow; i < this.boardSize; i++) {
-          matches.add(this.tiles[i][col]);
+          const t = this.tiles[i][col];
+          if (t && !t.getData('isObstacle')) matches.add(t);
         }
       }
     }
@@ -202,13 +213,13 @@ export default class Board {
     if (matches.size > 0) {
       if (this.hud) {
         this.hud.updateScore(this.hud.score + matches.size * 10);
-        
+
         let currentCoins = parseInt(localStorage.getItem('coins')) || 0;
         const earnedCoins = matches.size * 10;
         currentCoins += earnedCoins;
         localStorage.setItem('coins', currentCoins);
         this.hud.updateCoins(currentCoins);
-        
+
         // Сообщаем HUD о каждой собранной фишке
         matches.forEach(tile => {
           if (!tile.getData('bonusType')) {
@@ -216,6 +227,38 @@ export default class Board {
           }
         });
       }
+
+      // УДАЛЕНИЕ ТРАВКИ, ЕСЛИ РЯДОМ ЕСТЬ СОВПАДЕНИЕ
+      const grassToRemove = [];
+      this.obstacles.forEach(obs => {
+        if (obs.type !== 'grass') return;
+        const neighbors = [
+          [obs.row - 1, obs.col], [obs.row + 1, obs.col],
+          [obs.row, obs.col - 1], [obs.row, obs.col + 1]
+        ];
+        for (const [r, c] of neighbors) {
+          if (r >= 0 && r < this.boardSize && c >= 0 && c < this.boardSize) {
+            const neighborTile = this.tiles[r][c];
+            if (neighborTile && matches.has(neighborTile)) {
+              grassToRemove.push(obs);
+              break;
+            }
+          }
+        }
+      });
+
+      grassToRemove.forEach(obs => {
+        this.scene.tweens.add({
+          targets: obs.sprite,
+          scaleX: 0,
+          scaleY: 0,
+          duration: 200,
+          onComplete: () => obs.sprite.destroy()
+        });
+        this.tiles[obs.row][obs.col] = null; // Освобождаем клетку
+        this.obstacles = this.obstacles.filter(o => o !== obs); // Убираем из массива
+      });
+      //  КОНЕЦ УДАЛЕНИЯ ТРАВКИ
 
       matches.forEach(tile => {
         if (tile.getData('bonusType')) return;
@@ -255,8 +298,11 @@ export default class Board {
       for (let row = this.boardSize - 1; row >= 0; row--) {
         if (this.tiles[row][col] === null) {
           for (let r = row - 1; r >= 0; r--) {
-            if (this.tiles[r][col] !== null) {
+                        if (this.tiles[r][col] !== null) {
               const tileToMove = this.tiles[r][col];
+              // Если это препятствие — прерываем поиск (оно блокирует падение)
+              if (tileToMove.getData('isObstacle')) break;
+              
               this.tiles[row][col] = tileToMove;
               this.tiles[r][col] = null;
               tileToMove.gridY = row;
@@ -277,6 +323,11 @@ export default class Board {
     for (let col = 0; col < this.boardSize; col++) {
       for (let row = 0; row < this.boardSize; row++) {
         if (this.tiles[row][col] === null) {
+
+          // Проверяем, нет ли здесь препятствия
+          const hasObstacle = this.obstacles.some(o => o.row === row && o.col === col);
+          if (hasObstacle) continue;
+
           const tileX = this.x + col * this.tileSize + this.tileSize / 2;
           const tileY = this.y + row * this.tileSize + this.tileSize / 2;
           const type = this.getSafeTileType(col, row);
@@ -329,7 +380,7 @@ export default class Board {
 
     return availableTypes[Math.floor(Math.random() * availableTypes.length)];
   }
-   
+
   // СОЗДАНИЕ БОНУСОВ
   createBonus(tile, type) {
     const x = tile.x;
@@ -357,8 +408,8 @@ export default class Board {
     });
   }
 
-    // АКТИВАЦИЯ КОМБО БОНУС
-    activateBonusCombo(tile1, tile2) {
+  // АКТИВАЦИЯ КОМБО БОНУС
+  activateBonusCombo(tile1, tile2) {
     const type1 = tile1.getData('bonusType');
     const type2 = tile2.getData('bonusType');
 
@@ -367,7 +418,7 @@ export default class Board {
     tile2.destroy();
     this.tiles[tile1.gridY][tile1.gridX] = null;
     this.tiles[tile2.gridY][tile2.gridX] = null;
-        if (this.hud) {
+    if (this.hud) {
       this.hud.updateMoves(this.hud.moves - 1);
     }
 
@@ -379,7 +430,7 @@ export default class Board {
     // Определяем комбинацию
     if (type1 === 'palette' && type2 === 'palette') {
       // Палитра + Палитра = Уничтожаем ВСЁ поле
-      
+
       //  СОБИРАЕМ ВСЕ ФИШКИ ПЕРЕД ОЧИСТКОЙ
       let allTiles = [];
       for (let r = 0; r < this.boardSize; r++) {
@@ -394,7 +445,7 @@ export default class Board {
       // Отправляем их в HUD (как при обычном сборе)
       if (this.hud && allTiles.length > 0) {
         this.hud.updateScore(this.hud.score + allTiles.length * 10);
-        
+
         let currentCoins = parseInt(localStorage.getItem('coins')) || 0;
         currentCoins += allTiles.length * 10;
         localStorage.setItem('coins', currentCoins);
@@ -434,10 +485,10 @@ export default class Board {
       // КОНЕЦ ВСПЫШКИ
 
       this.clearAllBoard();
-    } 
+    }
 
-     else if (
-      (type1 === 'palette' && type2 === 'scissors') || 
+    else if (
+      (type1 === 'palette' && type2 === 'scissors') ||
       (type1 === 'scissors' && type2 === 'palette')
     ) {
       // Палитра + Ножницы = Очищаем 3 строки (или крест)
@@ -448,16 +499,16 @@ export default class Board {
     }
 
     else if (
-      (type1 === 'palette' && type2 === 'umbrella') || 
+      (type1 === 'palette' && type2 === 'umbrella') ||
       (type1 === 'umbrella' && type2 === 'palette')
     ) {
       // Палитра + Зонтик = Очищаем 3 столбца (или крест)
       // Для простоты сделаем крест
       const targetX = type1 === 'palette' ? tile1.gridX : tile2.gridX;
       const targetY = type1 === 'palette' ? tile1.gridY : tile2.gridY;
-      this.clearCross(targetX, targetY); 
+      this.clearCross(targetX, targetY);
     }
-    
+
     else if (
       (type1 === 'scissors' && type2 === 'umbrella') ||
       (type1 === 'umbrella' && type2 === 'scissors')
@@ -488,7 +539,7 @@ export default class Board {
     const type = bonusTile.getData('bonusType');
     const gridX = bonusTile.gridX;
     const gridY = bonusTile.gridY;
-        if (this.hud) {
+    if (this.hud) {
       this.hud.updateMoves(this.hud.moves - 1);
     }
 
@@ -512,7 +563,7 @@ export default class Board {
         0xFFFF00, // желтый
         0.8
       ).setDepth(100);
-      
+
       this.scene.tweens.add({
         targets: line,
         alpha: 0,
@@ -529,7 +580,7 @@ export default class Board {
         0x00FFF, // голубой
         0.8
       ).setDepth(100);
-      
+
       this.scene.tweens.add({
         targets: line,
         alpha: 0,
@@ -587,6 +638,22 @@ export default class Board {
         }
       });
     }
+    
+        // УДАЛЕНИЕ ТУЧКИ БОНУСОМ
+    this.obstacles = this.obstacles.filter(obs => {
+      if (obs.type !== 'cloud') return true;
+      let hit = false;
+      if (type === 'scissors' && obs.row === gridY) hit = true;
+      if (type === 'umbrella' && obs.col === gridX) hit = true;
+      if (type === 'palette' && Math.abs(obs.row - gridY) <= 1 && Math.abs(obs.col - gridX) <= 1) hit = true;
+      if (hit) {
+        obs.sprite.destroy();
+        this.tiles[obs.row][obs.col] = null;
+        return false;
+      }
+      return true;
+    });
+    // КОНЕЦ УДАЛЕНИЯ ТУЧКИ
 
     this.scene.time.delayedCall(250, () => {
       this.dropTiles();
@@ -618,6 +685,8 @@ export default class Board {
     const tile1 = this.tiles[row1][col1];
     const tile2 = this.tiles[row2][col2];
     if (!tile1 || !tile2) return false;
+    // Препятствия не участвуют в свапах
+    if (tile1.getData('isObstacle') || tile2.getData('isObstacle')) return false;
 
     // Временно меняем местами (только в массиве)
     this.tiles[row1][col1] = tile2;
@@ -659,9 +728,9 @@ export default class Board {
     }
     return false;
   }
-    
-    // ПЕРЕМЕШИВАНИЕ ПОЛЯ
-    shuffleBoard() {
+
+  // ПЕРЕМЕШИВАНИЕ ПОЛЯ
+  shuffleBoard() {
     console.log("Перемешиваем поле!");
 
     // ДОБАВЛЯЕМ ПАУЗУ ПЕРЕД ПЕРЕМЕШИВАНИЕМ
@@ -671,69 +740,79 @@ export default class Board {
     }).setOrigin(0.5).setDepth(200);
 
     this.scene.time.delayedCall(500, () => { // Ждем 0.5 сек
-      
 
-    // 1. Собираем все текущие типы фишек в массив
-    let allTypes = [];
-    for (let row = 0; row < this.boardSize; row++) {
-      for (let col = 0; col < this.boardSize; col++) {
-        if (this.tiles[row][col]) {
-          allTypes.push(this.tiles[row][col].texture.key);
+
+      // 1. Собираем все текущие типы фишек в массив
+      let allTypes = [];
+      for (let row = 0; row < this.boardSize; row++) {
+        for (let col = 0; col < this.boardSize; col++) {
+                  const tile = this.tiles[row][col];
+        if (tile && !tile.getData('isObstacle')) {
+          allTypes.push(tile.texture.key);
+        }
         }
       }
-    }
 
-    // 2. Перемешиваем массив (алгоритм Фишера-Йетса)
-    for (let i = allTypes.length - 1; i > 0; i--) {
-      const j = Math.floor(Math.random() * (i + 1));
-      [allTypes[i], allTypes[j]] = [allTypes[j], allTypes[i]];
-    }
+      // 2. Перемешиваем массив (алгоритм Фишера-Йетса)
+      for (let i = allTypes.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [allTypes[i], allTypes[j]] = [allTypes[j], allTypes[i]];
+      }
 
-    // 3. Присваиваем фишкам новые типы и ДОБАВЛЯЕМ АНИМАЦИЮ
-    let index = 0;
-    for (let row = 0; row < this.boardSize; row++) {
-      for (let col = 0; col < this.boardSize; col++) {
-        const tile = this.tiles[row][col];
-        if (tile) {
+      // 3. Присваиваем фишкам новые типы и ДОБАВЛЯЕМ АНИМАЦИЮ
+      let index = 0;
+      for (let row = 0; row < this.boardSize; row++) {
+        for (let col = 0; col < this.boardSize; col++) {
+                  const tile = this.tiles[row][col];
+        if (tile && !tile.getData('isObstacle')) {
           tile.setTexture(allTypes[index]);
-          
-          // АНИМАЦИЯ: легкое покачивание и вспышка
-          this.scene.tweens.add({
-            targets: tile,
-            scaleX: 0.5,
-            scaleY: 0.5,
-            duration: 300,
-            yoyo: true, // Возвращаем обратно
-            ease: 'Sine.easeInOut'
-          });
-          
-          // Вспышка (белый круг, который быстро исчезает)
-          const flash = this.scene.add.circle(tile.x, tile.y, this.tileSize / 2, 0xFFFFFF, 0.5)
-            .setDepth(5);
-          this.scene.tweens.add({
-            targets: flash,
-            alpha: 0,
-            scale: 2.0,
-            duration: 500,
-            onComplete: () => flash.destroy()
-          });
 
-          index++;
+            // АНИМАЦИЯ: легкое покачивание и вспышка
+            this.scene.tweens.add({
+              targets: tile,
+              scaleX: 0.5,
+              scaleY: 0.5,
+              duration: 300,
+              yoyo: true, // Возвращаем обратно
+              ease: 'Sine.easeInOut'
+            });
+
+            // Вспышка (белый круг, который быстро исчезает)
+            const flash = this.scene.add.circle(tile.x, tile.y, this.tileSize / 2, 0xFFFFFF, 0.5)
+              .setDepth(5);
+            this.scene.tweens.add({
+              targets: flash,
+              alpha: 0,
+              scale: 2.0,
+              duration: 500,
+              onComplete: () => flash.destroy()
+            });
+
+            index++;
+          }
         }
       }
-    }
 
-    // 4. После перемешивания нужно проверить, не собрались ли случайные тройки
-    this.scene.time.delayedCall(300, () => {
-      this.checkMatches();
+      // 4. После перемешивания нужно проверить, не собрались ли случайные тройки
+      this.scene.time.delayedCall(300, () => {
+        this.checkMatches();
+      });
     });
-  });
   }
 
-    // Очищает всё поле
+  // Очищает всё поле
   clearAllBoard() {
     for (let row = 0; row < this.boardSize; row++) {
       for (let col = 0; col < this.boardSize; col++) {
+            // Удаляем все тучки при очистке поля
+    this.obstacles = this.obstacles.filter(obs => {
+      if (obs.type === 'cloud') {
+        obs.sprite.destroy();
+        this.tiles[obs.row][obs.col] = null;
+        return false;
+      }
+      return true;
+    });
         const tile = this.tiles[row][col];
         if (tile) {
           tile.destroy();
@@ -761,8 +840,17 @@ export default class Board {
         this.tiles[row][startX] = null;
       }
     }
-    // (Опционально) Очищаем диагонали, если нужно именно "крест по диагонали"
     
+        // Удаляем тучки на пересечении строки и столбца
+    this.obstacles = this.obstacles.filter(obs => {
+      if (obs.type === 'cloud' && (obs.row === startY || obs.col === startX)) {
+        obs.sprite.destroy();
+        this.tiles[obs.row][obs.col] = null;
+        return false;
+      }
+      return true;
+    });
+
   }
 
   // Создает бонус в указанной ячейке (для комбинации ножницы+ножницы)
@@ -774,7 +862,7 @@ export default class Board {
     }
     const x = this.x + gridX * this.tileSize + this.tileSize / 2;
     const y = this.y + gridY * this.tileSize + this.tileSize / 2;
-    
+
     const bonusImg = this.scene.add.image(x, y, `bonus-${bonusType}`)
       .setDisplaySize(this.tileSize - 10, this.tileSize - 10);
 
@@ -789,6 +877,47 @@ export default class Board {
       this.scene.startX = pointer.x;
       this.scene.startY = pointer.y;
       this.scene.dragTile = bonusImg;
+    });
+  }
+
+  // ПРЕПЯТСТВИЯ
+  createObstacles(obstaclesData) {
+    if (!obstaclesData || obstaclesData.length === 0) return;
+
+    obstaclesData.forEach(obs => {
+      const tileX = this.x + obs.col * this.tileSize + this.tileSize / 2;
+      const tileY = this.y + obs.row * this.tileSize + this.tileSize / 2;
+      const textureKey = obs.type === 'cloud' ? 'tile-cloud' : 'tile-grass';
+
+      // Если в клетке уже что-то есть — уничтожаем
+      if (this.tiles[obs.row][obs.col]) {
+        this.tiles[obs.row][obs.col].destroy();
+      }
+
+      const sprite = this.scene.add.image(tileX, tileY, textureKey)
+        .setDisplaySize(this.tileSize - 10, this.tileSize - 10)
+        .setDepth(5); // Чуть ниже бонусов (они на 10), но выше фишек
+
+      sprite.gridX = obs.col;
+      sprite.gridY = obs.row;
+      sprite.setData('isObstacle', true);
+      sprite.setData('obstacleType', obs.type);
+
+      // Тучка «живая» — покачивается вверх-вниз
+      if (obs.type === 'cloud') {
+        this.scene.tweens.add({
+          targets: sprite,
+          y: sprite.y - 3,
+          duration: 900,
+          yoyo: true,
+          repeat: -1,
+          ease: 'Sine.easeInOut'
+        });
+      }
+
+      // Важно: НЕ вызываем setInteractive, чтобы нельзя было перетащить!
+      this.tiles[obs.row][obs.col] = sprite;
+      this.obstacles.push({ row: obs.row, col: obs.col, type: obs.type, sprite });
     });
   }
 }

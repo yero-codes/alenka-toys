@@ -112,20 +112,72 @@ export const LEVELS = {
     { type: 'tile-cube-blue', count: 35 },
     { type: 'tile-ball-green', count: 35 }
   ]},
-  28: { moves: 10, targets: [
+  28: { moves: 18, targets: [
     { type: 'tile-duck', count: 40 },
     { type: 'tile-pyramid', count: 40 },
     { type: 'tile-bow', count: 40 }
   ]},
-  29: { moves: 10, targets: [
-    { type: 'tile-cube-blue', count: 45 },
-    { type: 'tile-cube-red', count: 45 },
-    { type: 'tile-ball-green', count: 45 }
+  29: { moves: 20, targets: [
+    { type: 'tile-cube-blue', count: 41 },
+    { type: 'tile-cube-red', count: 38 },
+    { type: 'tile-ball-green', count: 42 }
   ]},
-  30: { moves: 8, targets: [
-    { type: 'tile-duck', count: 50 },
+  30: { moves: 20, targets: [
+    { type: 'tile-duck', count: 29 },
     { type: 'tile-pyramid', count: 50 },
-    { type: 'tile-bow', count: 50 }
+    { type: 'tile-bow', count: 45 }
+  ]},
+
+    // --- БЛОК 5: ПРЕПЯТСТВИЯ (31-35 уровни) ---
+  31: { moves: 20, targets: [
+    { type: 'tile-duck', count: 10 },
+    { type: 'tile-pyramid', count: 10 }
+  ],
+  obstacles: [
+    { type: 'grass', row: 0, col: 0 },
+    { type: 'grass', row: 7, col: 7 }
+  ]},
+  32: { moves: 18, targets: [
+    { type: 'tile-cube-blue', count: 15 },
+    { type: 'tile-bow', count: 15 }
+  ],
+  obstacles: [
+    { type: 'grass', row: 0, col: 3 },
+    { type: 'grass', row: 7, col: 4 },
+    { type: 'cloud', row: 3, col: 3 }
+  ]},
+  33: { moves: 18, targets: [
+    { type: 'tile-duck', count: 20 },
+    { type: 'tile-ball-green', count: 20 }
+  ],
+  obstacles: [
+    { type: 'cloud', row: 2, col: 2 },
+    { type: 'cloud', row: 5, col: 5 },
+    { type: 'grass', row: 0, col: 0 },
+    { type: 'grass', row: 7, col: 7 }
+  ]},
+  34: { moves: 16, targets: [
+    { type: 'tile-pyramid', count: 25 },
+    { type: 'tile-cube-red', count: 25 }
+  ],
+  obstacles: [
+    { type: 'cloud', row: 1, col: 6 },
+    { type: 'cloud', row: 6, col: 1 },
+    { type: 'grass', row: 3, col: 0 },
+    { type: 'grass', row: 4, col: 7 }
+  ]},
+  35: { moves: 14, targets: [
+    { type: 'tile-duck', count: 30 },
+    { type: 'tile-bow', count: 30 },
+    { type: 'tile-cube-blue', count: 30 }
+  ],
+  obstacles: [
+    { type: 'cloud', row: 2, col: 3 },
+    { type: 'cloud', row: 5, col: 4 },
+    { type: 'grass', row: 0, col: 0 },
+    { type: 'grass', row: 0, col: 7 },
+    { type: 'grass', row: 7, col: 0 },
+    { type: 'grass', row: 7, col: 7 }
   ]}
 };
 
@@ -134,7 +186,7 @@ export function getLevelData(levelId) {
   // чтобы игра не сломалась и можно было похвалить игрока
   if (!LEVELS[levelId]) {
     console.warn(`Уровень ${levelId} не найден! Загружен последний доступный уровень.`);
-    return LEVELS[30] || LEVELS[1]; 
+    return LEVELS[35] || LEVELS[30] || LEVELS[1]; // Теперь фолбэк на 35
   }
   return LEVELS[levelId];
 }

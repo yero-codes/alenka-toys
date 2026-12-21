@@ -12,6 +12,8 @@ import ballOrangeImg from '../assets/tile-ball-orange.png';
 import scissorsBonusImg from '../assets/tile-scissors.png';
 import umbrellaBonusImg from '../assets/tile-umbrella.png';
 import paletteBonusImg from '../assets/tile-palette.png';
+import cloudImg from '../assets/tile-cloud.png';
+import grassImg from '../assets/tile-grass.png';
 import btnBackImg from '../assets/btn-back.png';
 import hudBgImg from '../assets/hud-bg.png';
 import Board from './board/Board';
@@ -58,6 +60,8 @@ export default class GameScene extends Phaser.Scene {
     this.load.audio('scissors', scissorsSnd);
     this.load.audio('umbrella', umbrellaSnd);
     this.load.audio('palette', paletteSnd);
+    this.load.image('tile-cloud', cloudImg);
+    this.load.image('tile-grass', grassImg);
     this.load.audio('victory', victorySnd);
     this.load.audio('fail', failSnd);
   }
@@ -105,6 +109,8 @@ export default class GameScene extends Phaser.Scene {
     this.board = new Board(this, boardX, boardY, tileSize, boardSize, availableTiles);
     this.board.setHUD(this.hud);
     this.board.create();
+    //  Создаём препятствия для текущего уровня
+    this.board.createObstacles(levelData.obstacles);
 
         // Обработчик свайпа 
     this.input.on('pointerup', (pointer) => {
@@ -126,11 +132,17 @@ export default class GameScene extends Phaser.Scene {
         }
 
         // Проверяем, не выходим ли за границы поля
-        if (targetX >= 0 && targetX < this.board.boardSize && targetY >= 0 && targetY < this.board.boardSize) {
+                if (targetX >= 0 && targetX < this.board.boardSize && targetY >= 0 && targetY < this.board.boardSize) {
           const targetTile = this.board.tiles[targetY][targetX];
-
+          
           // Если там есть фишка — меняем их местами
           if (targetTile) {
+            // 👇 НЕЛЬЗЯ двигать препятствия
+            if (this.dragTile.getData('isObstacle') || targetTile.getData('isObstacle')) {
+              this.dragTile = null;
+              return;
+            }
+
             // ПРОВЕРКА: Если обе фишки — бонусы, вызываем комбинацию
             const isBonus1 = this.dragTile.getData('bonusType');
             const isBonus2 = targetTile.getData('bonusType');
