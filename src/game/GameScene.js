@@ -12,6 +12,7 @@ import ballOrangeImg from '../assets/tile-ball-orange.png';
 import scissorsBonusImg from '../assets/tile-scissors.png';
 import umbrellaBonusImg from '../assets/tile-umbrella.png';
 import paletteBonusImg from '../assets/tile-palette.png';
+ import gazonImg from '../assets/gazon.png';
 import cloudImg from '../assets/tile-cloud.png';
 import grassImg from '../assets/tile-grass.png';
 import btnBackImg from '../assets/btn-back.png';
@@ -51,6 +52,7 @@ export default class GameScene extends Phaser.Scene {
     this.load.image('bonus-scissors', scissorsBonusImg);
     this.load.image('bonus-umbrella', umbrellaBonusImg);
     this.load.image('bonus-palette', paletteBonusImg);
+    this.load.image('gazon', gazonImg);
     this.load.image('btn-back', btnBackImg);
     this.load.image('hud-bg', hudBgImg);
     this.load.image('level-bg', levelBgImg);
@@ -95,7 +97,9 @@ export default class GameScene extends Phaser.Scene {
     const boardY = boardBg.y - (boardHeight / 2);
 
     // ФОРМИРУЕМ СПИСОК ФИШЕК НА ОСНОВЕ ЦЕЛЕЙ УРОВНЯ
-    let availableTiles = levelData.targets.map(t => t.type);
+    let availableTiles = levelData.targets
+  .map(t => t.type)
+  .filter(type => type !== 'gazon'); // газон не должен быть фишкой на поле
 
     // Если целей мало (например, 2), добавляем случайные фишки для разнообразия
     const allPossibleTiles = ['tile-duck', 'tile-pyramid', 'tile-bow', 'tile-cube-blue', 'tile-cube-red', 'tile-ball-green', 'tile-ball-orange', 'tile-cube-yeloww'];

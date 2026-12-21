@@ -15,6 +15,7 @@ export default class Board {
   setHUD(hud) {
     this.hud = hud;
     this.obstacles = []; // Массив для хранения препятствий { row, col, type, sprite }
+    this.gazonTiles = []; // массив { row, col, sprite }
   }
 
   create() {
@@ -25,7 +26,9 @@ export default class Board {
         const tileY = this.y + row * this.tileSize + this.tileSize / 2;
         const type = this.getSafeTileType(col, row);
 
-        const tile = this.scene.add.image(tileX, tileY, type).setDisplaySize(this.tileSize - 10, this.tileSize - 10);
+        const tile = this.scene.add.image(tileX, tileY, type)
+        .setDisplaySize(this.tileSize - 10, this.tileSize - 10)
+        .setDepth(2); //  фишки над газоном
         tile.setInteractive({ useHandCursor: true });
         tile.gridX = col;
         tile.gridY = row;
@@ -228,37 +231,38 @@ export default class Board {
         });
       }
 
-      // УДАЛЕНИЕ ТРАВКИ, ЕСЛИ РЯДОМ ЕСТЬ СОВПАДЕНИЕ
-      const grassToRemove = [];
-      this.obstacles.forEach(obs => {
-        if (obs.type !== 'grass') return;
-        const neighbors = [
-          [obs.row - 1, obs.col], [obs.row + 1, obs.col],
-          [obs.row, obs.col - 1], [obs.row, obs.col + 1]
-        ];
-        for (const [r, c] of neighbors) {
-          if (r >= 0 && r < this.boardSize && c >= 0 && c < this.boardSize) {
-            const neighborTile = this.tiles[r][c];
-            if (neighborTile && matches.has(neighborTile)) {
-              grassToRemove.push(obs);
-              break;
-            }
-          }
+               //  УДАЛЕНИЕ ГАЗОНА + запоминаем координаты
+      const removedGazonCoords = new Set();
+      const gazonToRemove = [];
+      matches.forEach(tile => {
+        const g = this.gazonTiles.find(g => g.row === tile.gridY && g.col === tile.gridX);
+        if (g) {
+          gazonToRemove.push(g);
+          removedGazonCoords.add(`${tile.gridY},${tile.gridX}`);
         }
       });
 
-      grassToRemove.forEach(obs => {
-        this.scene.tweens.add({
-          targets: obs.sprite,
-          scaleX: 0,
-          scaleY: 0,
-          duration: 200,
-          onComplete: () => obs.sprite.destroy()
-        });
-        this.tiles[obs.row][obs.col] = null; // Освобождаем клетку
-        this.obstacles = this.obstacles.filter(o => o !== obs); // Убираем из массива
+      gazonToRemove.forEach(g => {
+        g.sprite.destroy();
+        this.gazonTiles = this.gazonTiles.filter(x => x !== g);
+        if (this.hud) this.hud.collectTile('gazon');
       });
-      //  КОНЕЦ УДАЛЕНИЯ ТРАВКИ
+
+      // 👇 2. РОСТ ГАЗОНА (только там, где газон НЕ был удалён в этом ходе)
+      const startGrass = this.obstacles.filter(o => o.type === 'grass');
+      if (startGrass.length > 0) {
+        matches.forEach(tile => {
+          if (tile.getData('isObstacle')) return;
+          // Не создаём газон на координатах, где он только что был удалён
+          if (removedGazonCoords.has(`${tile.gridY},${tile.gridX}`)) return;
+          const nearGrass = startGrass.some(g =>
+            Math.abs(g.row - tile.gridY) <= 1 && Math.abs(g.col - tile.gridX) <= 1
+          );
+          if (nearGrass) {
+            this.createGazon(tile.gridY, tile.gridX);
+          }
+        });
+      }
 
       matches.forEach(tile => {
         if (tile.getData('bonusType')) return;
@@ -332,7 +336,9 @@ export default class Board {
           const tileY = this.y + row * this.tileSize + this.tileSize / 2;
           const type = this.getSafeTileType(col, row);
 
-          const tile = this.scene.add.image(tileX, tileY, type).setDisplaySize(this.tileSize - 10, this.tileSize - 10);
+          const tile = this.scene.add.image(tileX, tileY, type)
+          .setDisplaySize(this.tileSize - 10, this.tileSize - 10)
+          .setDepth(2); // фишки над газоном
           tile.setInteractive({ useHandCursor: true });
           tile.gridX = col;
           tile.gridY = row;
@@ -864,7 +870,8 @@ export default class Board {
     const y = this.y + gridY * this.tileSize + this.tileSize / 2;
 
     const bonusImg = this.scene.add.image(x, y, `bonus-${bonusType}`)
-      .setDisplaySize(this.tileSize - 10, this.tileSize - 10);
+      .setDisplaySize(this.tileSize - 10, this.tileSize - 10)
+      .setDepth(10); // бонусы поверх всего
 
     bonusImg.setInteractive({ useHandCursor: true });
     bonusImg.gridX = gridX;
@@ -919,5 +926,23 @@ export default class Board {
       this.tiles[obs.row][obs.col] = sprite;
       this.obstacles.push({ row: obs.row, col: obs.col, type: obs.type, sprite });
     });
+  }
+
+    // Создаёт газон под фишкой в клетке (row, col)
+  createGazon(row, col) {
+    // Если газон уже есть — не создаём
+    if (this.gazonTiles.some(g => g.row === row && g.col === col)) return;
+    // Под стартовой травкой газон не нужен
+    const tile = this.tiles[row][col];
+    if (tile && tile.getData('obstacleType') === 'grass') return;
+
+    const x = this.x + col * this.tileSize + this.tileSize / 2;
+    const y = this.y + row * this.tileSize + this.tileSize / 2;
+
+    const sprite = this.scene.add.image(x, y, 'gazon')
+      .setDisplaySize(this.tileSize - 10, this.tileSize - 10)
+      .setDepth(1); // 👈 над доской (0), но ПОД фишками (2)
+
+    this.gazonTiles.push({ row, col, sprite });
   }
 }

@@ -131,11 +131,11 @@ export const LEVELS = {
     // --- БЛОК 5: ПРЕПЯТСТВИЯ (31-35 уровни) ---
   31: { moves: 20, targets: [
     { type: 'tile-duck', count: 10 },
-    { type: 'tile-pyramid', count: 10 }
+    { type: 'tile-pyramid', count: 10 },
+    { type: 'gazon', count: 5 }
   ],
   obstacles: [
-    { type: 'grass', row: 0, col: 0 },
-    { type: 'grass', row: 7, col: 7 }
+    { type: 'grass', row: 3, col: 3 } // стартовая травка (источник)
   ]},
   32: { moves: 18, targets: [
     { type: 'tile-cube-blue', count: 15 },
