@@ -647,7 +647,7 @@ export default class Board {
     
         // УДАЛЕНИЕ ТУЧКИ БОНУСОМ
     this.obstacles = this.obstacles.filter(obs => {
-      if (obs.type !== 'cloud') return true;
+      if (obs.type !== 'tile-cloud') return true;
       let hit = false;
       if (type === 'scissors' && obs.row === gridY) hit = true;
       if (type === 'umbrella' && obs.col === gridX) hit = true;
@@ -655,6 +655,7 @@ export default class Board {
       if (hit) {
         obs.sprite.destroy();
         this.tiles[obs.row][obs.col] = null;
+        if (this.hud) this.hud.collectTile('tile-cloud'); //засчитывается в цели
         return false;
       }
       return true;
@@ -808,17 +809,19 @@ export default class Board {
 
   // Очищает всё поле
   clearAllBoard() {
-    for (let row = 0; row < this.boardSize; row++) {
-      for (let col = 0; col < this.boardSize; col++) {
-            // Удаляем все тучки при очистке поля
+    // Удаляем все тучки при очистке поля
     this.obstacles = this.obstacles.filter(obs => {
-      if (obs.type === 'cloud') {
+      if (obs.type === 'tile-cloud') {
         obs.sprite.destroy();
         this.tiles[obs.row][obs.col] = null;
+        if (this.hud) this.hud.collectTile('tile-cloud'); // 👈 засчитываем в цель
         return false;
       }
       return true;
     });
+
+    for (let row = 0; row < this.boardSize; row++) {
+      for (let col = 0; col < this.boardSize; col++) {
         const tile = this.tiles[row][col];
         if (tile) {
           tile.destroy();
@@ -847,11 +850,12 @@ export default class Board {
       }
     }
     
-        // Удаляем тучки на пересечении строки и столбца
+           // Удаляем тучки на пересечении строки и столбца
     this.obstacles = this.obstacles.filter(obs => {
-      if (obs.type === 'cloud' && (obs.row === startY || obs.col === startX)) {
+      if (obs.type === 'tile-cloud' && (obs.row === startY || obs.col === startX)) {
         obs.sprite.destroy();
         this.tiles[obs.row][obs.col] = null;
+        if (this.hud) this.hud.collectTile('tile-cloud'); // засчитываем в цель
         return false;
       }
       return true;

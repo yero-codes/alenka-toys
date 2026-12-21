@@ -97,9 +97,10 @@ export default class GameScene extends Phaser.Scene {
     const boardY = boardBg.y - (boardHeight / 2);
 
     // ФОРМИРУЕМ СПИСОК ФИШЕК НА ОСНОВЕ ЦЕЛЕЙ УРОВНЯ
-    let availableTiles = levelData.targets
+   const nonTileTargets = ['gazon', 'tile-cloud']; // цели, которые не являются фишками
+   let availableTiles = levelData.targets
   .map(t => t.type)
-  .filter(type => type !== 'gazon'); // газон не должен быть фишкой на поле
+  .filter(type => !nonTileTargets.includes(type));
 
     // Если целей мало (например, 2), добавляем случайные фишки для разнообразия
     const allPossibleTiles = ['tile-duck', 'tile-pyramid', 'tile-bow', 'tile-cube-blue', 'tile-cube-red', 'tile-ball-green', 'tile-ball-orange', 'tile-cube-yeloww'];

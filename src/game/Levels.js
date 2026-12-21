@@ -139,12 +139,15 @@ export const LEVELS = {
   ]},
   32: { moves: 18, targets: [
     { type: 'tile-cube-blue', count: 15 },
-    { type: 'tile-bow', count: 15 }
+    { type: 'tile-bow', count: 15 },
+    { type: 'gazon', count: 5 },
+    { type: 'tile-cloud', count: 2 }
   ],
   obstacles: [
     { type: 'grass', row: 0, col: 3 },
     { type: 'grass', row: 7, col: 4 },
-    { type: 'cloud', row: 3, col: 3 }
+    { type: 'cloud', row: 3, col: 3 },
+    { type: 'cloud', row: 4, col: 5 }
   ]},
   33: { moves: 18, targets: [
     { type: 'tile-duck', count: 20 },
