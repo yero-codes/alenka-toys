@@ -15,3 +15,5 @@ describe('calculateCoins', () => {
     expect(calculateCoins(4)).toBe(40);
   });
 });
+
+ 
