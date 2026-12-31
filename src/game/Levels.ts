@@ -1,4 +1,21 @@
-export const LEVELS = {
+export interface Target {
+  type: string;
+  count: number;
+}
+
+export interface Obstacle {
+  type: 'cloud' | 'grass';
+  row: number;
+  col: number;
+}
+
+export interface LevelData {
+  moves: number;
+  targets: Target[];
+  obstacles?: Obstacle[];
+}
+
+export const LEVELS: Record<number, LevelData> = {
   // --- БЛОК 1: РАЗМИНКА (1-5 уровни) ---
   1: { moves: 20, targets: [{ type: 'tile-duck', count: 10 }] },
   2: { moves: 20, targets: [{ type: 'tile-pyramid', count: 12 }] },
@@ -184,12 +201,10 @@ export const LEVELS = {
   ]}
 };
 
-export function getLevelData(levelId) {
-  // Если уровня нет (например, игрок прошел все 30), возвращаем последний, 
-  // чтобы игра не сломалась и можно было похвалить игрока
+export function getLevelData(levelId: number): LevelData {
   if (!LEVELS[levelId]) {
     console.warn(`Уровень ${levelId} не найден! Загружен последний доступный уровень.`);
-    return LEVELS[35] || LEVELS[30] || LEVELS[1]; // Теперь фолбэк на 35
+    return LEVELS[35] || LEVELS[30] || LEVELS[1];
   }
   return LEVELS[levelId];
 }
